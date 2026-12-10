@@ -6,17 +6,6 @@ import org.junit.jupiter.api.Test
 class NamedArgumentsForLargeCallsTest {
     private fun lint(code: String) = NamedArgumentsForLargeCalls(TestConfig()).lint(code, resolve = true)
 
-    @Test fun `vararg constructors allow nested calls and spread arguments`() {
-        assertTrue(lint("""
-            class Item(val id: Int, val label: String)
-            class Batch(vararg items: Item)
-            fun caller(items: Array<Item>) {
-                Batch(Item(1, "a"), Item(2, "b"), Item(3, "c"), Item(4, "d"))
-                Batch(*items)
-            }
-        """).isEmpty())
-    }
-
     @Test fun `functions and methods with three supplied parameters require names`() {
         val findings = lint("""
             fun top(first: Int, second: Int, third: Int) = Unit

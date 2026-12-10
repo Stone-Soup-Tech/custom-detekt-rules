@@ -36,6 +36,9 @@ class ExhaustiveWhen(config: Config = Config.empty) : ConventionRule(
         // Without a resolved subject type, missing compiler flags cannot prove missing cases.
         val subjectType = WhenChecker.whenSubjectType(expression, bindingContext) ?: return
         if (ErrorUtils.containsErrorType(subjectType)) return
+        // Failed dependency resolution can leave an Elvis-promoted subject typed as Nothing.
+        // It has no runtime values; nullable Nothing still needs coverage for null.
+        if (KotlinBuiltIns.isNothing(subjectType)) return
         if (KotlinBuiltIns.isPrimitiveTypeOrNullablePrimitiveType(subjectType) ||
             KotlinBuiltIns.isStringOrNullableString(subjectType) ||
             KotlinBuiltIns.isUnsignedNumber(TypeUtils.makeNotNullable(subjectType))
