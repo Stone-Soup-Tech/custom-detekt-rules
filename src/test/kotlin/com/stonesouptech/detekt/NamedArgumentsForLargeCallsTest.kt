@@ -6,6 +6,17 @@ import org.junit.jupiter.api.Test
 class NamedArgumentsForLargeCallsTest {
     private fun lint(code: String) = NamedArgumentsForLargeCalls(TestConfig()).lint(code, resolve = true)
 
+    @Test fun `vararg constructors allow nested calls and spread arguments`() {
+        assertTrue(lint("""
+            class Item(val id: Int, val label: String)
+            class Batch(vararg items: Item)
+            fun caller(items: Array<Item>) {
+                Batch(Item(1, "a"), Item(2, "b"), Item(3, "c"), Item(4, "d"))
+                Batch(*items)
+            }
+        """).isEmpty())
+    }
+
     @Test fun `functions and methods with three supplied parameters require names`() {
         val findings = lint("""
             fun top(first: Int, second: Int, third: Int) = Unit
@@ -169,14 +180,23 @@ class NamedArgumentsForLargeCallsTest {
         """).size)
     }
 
-    @Test fun `spread varargs can and must be named when the threshold is reached`() {
-        assertEquals(1, lint("""
+    @Test fun `spread varargs are exempt when the threshold is reached`() {
+        assertTrue(lint("""
             fun f(first: Int, second: Int, vararg items: String) = Unit
             fun caller(items: Array<String>) {
                 f(first = 1, second = 2, *items)
                 f(first = 1, second = 2, items = *items)
             }
-        """).size)
+        """).isEmpty())
+    }
+
+    @Test fun `spread varargs leave surrounding positional parameters subject to naming`() {
+        val findings = lint("""
+            fun collect(first: Int, second: Int, vararg items: String) = Unit
+            fun caller(items: Array<String>) { collect(1, 2, *items) }
+        """)
+        assertEquals(1, findings.size)
+        assertTrue(findings.single().message.contains("for: first, second."))
     }
 
     @Test fun `standard rule suppression is respected`() {

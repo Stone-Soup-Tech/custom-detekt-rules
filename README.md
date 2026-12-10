@@ -174,7 +174,7 @@ connect(host = "example.com", port = 443, secure = false) // Allowed.
 
 The rule covers functions, methods, extension functions, Kotlin constructors (including `super`/`this` delegation and enum entries), annotation constructors, and custom `invoke` operators. It requires type resolution, so use a variant task such as `detektDebug`.
 
-Omitted defaults do not count. Trailing lambdas outside parentheses do not count toward the threshold and do not require names. Lambda arguments inside parentheses count toward the threshold, even when already named, and require names like other arguments. Multiple vararg elements count as one parameter; expanded elements cannot be named individually and are exempt, while a spread array can be named. Calls without stable parameter names, such as Java methods and function-type invocations, are skipped; parameter-name comments are not required.
+Omitted defaults do not count. Trailing lambdas outside parentheses do not count toward the threshold and do not require names. Lambda arguments inside parentheses count toward the threshold, even when already named, and require names like other arguments. Multiple vararg elements count as one parameter; vararg arguments are exempt from naming, including spread arrays. Calls without stable parameter names, such as Java methods and function-type invocations, are skipped; parameter-name comments are not required.
 
 ### App-owned extensions
 

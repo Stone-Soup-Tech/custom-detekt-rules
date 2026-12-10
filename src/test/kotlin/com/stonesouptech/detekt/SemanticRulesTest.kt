@@ -4,6 +4,68 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class SemanticRulesTest {
+    @Test fun `elvis labeled exits promote captured subjects without hiding missing subtypes`() {
+        val findings = ExhaustiveWhen(TestConfig()).lint("""
+            sealed interface Packet {
+                class Data : Packet
+                class End : Packet
+            }
+            fun execute(action: () -> Unit) = action()
+            fun handle(input: Packet?) {
+                execute outer@ {
+                    val packet = input ?: return@outer
+                    execute {
+                        try {
+                            val result = when (packet) {
+                                is Packet.Data -> 1
+                                is Packet.End -> 2
+                            }
+                        } catch (error: Exception) { }
+                    }
+                }
+            }
+            fun incomplete(input: Packet?) {
+                val packet = input ?: return
+                execute {
+                    when (packet) { is Packet.Data -> println(1) }
+                }
+            }
+        """, resolve = true, omitExhaustivenessFlags = true)
+        assertEquals(1, findings.size)
+        assertTrue(findings.single().message.contains("Packet.End"))
+        assertFalse(findings.single().message.contains("null"))
+    }
+
+    @Test fun `nullable subjects promoted by guards and elvis exits remain exhaustive in closures`() {
+        val code = """
+            sealed interface Record {
+                class Text : Record
+                class Number : Record
+            }
+            fun deferred(action: () -> Unit) = action()
+            fun handle(input: Record?) {
+                val record = input ?: return
+                deferred {
+                    val result = when (record) {
+                        is Record.Text -> 1
+                        is Record.Number -> 2
+                    }
+                }
+            }
+            fun guarded(record: Record?) {
+                if (record == null) return
+                deferred {
+                    when (record) {
+                        is Record.Text -> println(1)
+                        is Record.Number -> println(2)
+                    }
+                }
+            }
+        """
+        assertTrue(ExhaustiveWhen(TestConfig()).lint(code, resolve = true,
+            omitExhaustivenessFlags = true).isEmpty())
+    }
+
     @Test fun `enum entries handled by preceding return and throw guards are excluded`() {
         assertTrue(ExhaustiveWhen(TestConfig()).lint("""
             enum class Action { OPEN, MOVE, HELP, DELETE }

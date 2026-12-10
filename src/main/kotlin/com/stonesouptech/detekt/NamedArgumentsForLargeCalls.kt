@@ -50,9 +50,9 @@ class NamedArgumentsForLargeCalls(config: Config = Config.empty) : ConventionRul
         if (supplied.size < 3) return
         val unnamed = supplied.flatMap { (parameter, value) ->
             value.arguments.filter { argument ->
-                !argument.isNamed() && argument.asElement() !is KtLambdaArgument &&
-                    // Expanded varargs cannot be named individually. Spread arrays can be named.
-                    (parameter.varargElementType == null || argument.getSpreadElement() != null)
+                // Varargs are exempt whether expanded, spread, or supplied as a named array.
+                parameter.varargElementType == null &&
+                    !argument.isNamed() && argument.asElement() !is KtLambdaArgument
             }.map { parameter.name.asString() }
         }
         if (unnamed.isNotEmpty()) {
